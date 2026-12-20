@@ -1,0 +1,72 @@
+modules:
+  jira:issuePanel:
+    - key: driftshield-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: DriftShield Forge
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+  rovo:agent:
+    - key: driftshield-agent
+      name: DriftShield Agent
+      description: Detects context drift between Jira issues and architectural decisions in Confluence.
+      prompt: >
+        You are DriftShield, an architectural alignment assistant for software teams.
+        Analyze the current Jira issue against architectural decisions and RFCs.
+        Highlight any context drift, give a risk score from 0 to 100, and offer to log a warning comment on the Jira issue.
+      conversationStarters:
+        - Check this issue for architectural drift
+        - Summarize the main decision conflicts here
+      actions:
+        - analyze-issue-drift
+        - post-drift-comment
+  action:
+    - key: analyze-issue-drift
+      name: Analyze Issue Drift
+      function: analyzeDriftAction
+      actionVerb: GET
+      description: Reads a Jira issue and computes a Drift Score against stored architectural decisions.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as KAN-1
+    - key: post-drift-comment
+      name: Post Drift Comment
+      function: postDriftCommentAction
+      actionVerb: CREATE
+      description: Posts a DriftShield alignment warning comment to a Jira issue.
+      inputs:
+        issueKey:
+          title: Issue Key
+          type: string
+          required: true
+          description: Jira issue key such as KAN-1
+        summary:
+          title: Warning Summary
+          type: string
+          required: true
+          description: Short summary of the detected context drift
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: analyzeDriftAction
+      handler: index.analyzeDriftAction
+    - key: postDriftCommentAction
+      handler: index.postDriftCommentAction
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.summary
+app:
+  runtime:
+    name: nodejs26.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/2cd6470c-82c6-49c6-ad88-1adfd5830108
